@@ -1,0 +1,9 @@
+node_modules
+.output
+.nitro
+.mariadb_data
+dist
+*.log
+.env
+.env.local
+backups

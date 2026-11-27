@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # Database Service (MariaDB 10.11+ LTS as required by PRD)
+  db:
+    image: docker.io/library/mariadb:10.11
+    container_name: dewagym_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: dewagym_root_password
+      MYSQL_DATABASE: dewagym
+      MYSQL_USER: dewagym_user
+      MYSQL_PASSWORD: dewagym_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - dewagym_db_data:/var/lib/mysql
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dewagym_network
+
+  # Fullstack Web Application Service (TanStack Start SSR)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dewagym_app
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://dewagym_user:dewagym_password@db:3306/dewagym
+      JWT_SECRET: dewagym_secret_jwt_key_super_secure_2026_modern_gym_app
+      PORT: 3000
+      HOST: 0.0.0.0
+    ports:
+      - "3000:3000"
+    networks:
+      - dewagym_network
+
+volumes:
+  dewagym_db_data:
+    driver: local
+
+networks:
+  dewagym_network:
+    driver: bridge
